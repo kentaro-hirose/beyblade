@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>ベイブレード トーナメント表</title>
+<meta name="description" content="4人用のベイブレード トーナメント表。名前を登録し、決まり手のボタンで得点を入れると、4ポイント先取で勝者が決まり、決勝・3位決定戦・最終順位まで進みます。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#080908">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ベイ大会">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=M+PLUS+1p:wght@500;800;900&display=swap">
+<style>
+:root{--lime:#96ea1c;--gold:#f4bd26;--ink:#fff;--soft:#c3c9bf;--panel:#171a17;--line:#59605a;--gap:clamp(8px,1.5vmin,16px)}
+*{box-sizing:border-box;min-width:0}
+html{height:100%;background:#080908;-webkit-text-size-adjust:100%}
+body{color-scheme:dark;margin:0;min-height:100%;display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);gap:var(--gap);padding:var(--gap) max(14px,1.8vw);
+  color:var(--ink);overflow-x:clip;font:500 16px/1.4 "M PLUS 1p","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;
+  background:radial-gradient(#000a 1px,#0000 1.4px) 0 0/5px 5px,
+    radial-gradient(ellipse 46% 26% at 50% 60%,#7d2415,#5b4a12 45%,#2d4a1c 72%,#0000),
+    linear-gradient(#0c0d0c,#1b211c 50%,#0a0b0a)}
+h1,h2,h3,p,ol{margin:0}
+h1,h2,.go,.name,.fin b{font-weight:900}
+h1{font-size:clamp(24px,3.9vw,40px);line-height:1.1;transform:skewX(-9deg);transform-origin:0 100%;color:#fff}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;border-bottom:2px solid var(--lime);padding-bottom:var(--gap)}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+button{font:800 15px/1.15 "M PLUS 1p","Hiragino Sans","Yu Gothic UI",sans-serif;border:0;min-height:44px;padding:0 14px;cursor:pointer;color:#fff;background:#2c322d;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:active:not(:disabled){filter:brightness(1.25)}
+button:disabled{cursor:default;color:#8b938c;background:#1f2320}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+#tree{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr) minmax(0,1fr);gap:clamp(24px,3.8vw,52px)}
+#lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#lines path{fill:none;stroke:#a5aca6;stroke-width:3}
+#lines path.on{stroke:var(--gold);stroke-width:6}
+#mid{display:grid;grid-template-rows:minmax(150px,1fr) auto;gap:var(--gap)}
+
+.match{position:relative;background:var(--panel);border:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
+.match.off{cursor:default}
+.match.now{border-color:var(--lime);box-shadow:0 0 0 2px var(--lime)}
+h2{font-size:17px;line-height:26px;text-align:center}
+#m3 h2{color:var(--gold)}
+.two{flex:1;display:grid;gap:8px;grid-auto-rows:minmax(60px,1fr)}
+.go{width:100%}
+.now .go{background:var(--lime);color:#0b1200;font-size:17px}
+
+/* 選手プレート */
+.plate{container-type:size;position:relative;overflow:hidden;background:linear-gradient(115deg,#0000 58%,#ffffff24 58% 68%,#0000 68% 76%,#ffffff1c 76% 82%,#0000 82%),linear-gradient(100deg,#0b0c0b 5%,color-mix(in srgb,var(--c) 45%,#0b0c0b) 45%,var(--c));border-left:6px solid var(--c)}
+.in{height:100%;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;align-items:center;padding:0 12px 0 8px}
+.top{width:44px;height:44px;display:block}
+.name{font-size:22px;line-height:1.15;text-shadow:0 2px 3px #000}
+.pt{font:400 34px/1 Anton,Impact,sans-serif;transform:skewX(-8deg);text-shadow:0 2px 3px #000}
+.plate.wait{--c:#3a413b}
+.plate.wait .name{font-size:15px;font-weight:800;color:#e3e7e1}
+.plate.wait .top{opacity:.5}
+.plate.w{outline:3px solid var(--gold);outline-offset:-3px}
+.plate.w .pt{color:var(--gold)}
+.plate.l{filter:grayscale(.85) brightness(.62)}
+@container (min-height:130px) and (max-width:290px){
+  .in{grid-template:minmax(0,1fr) auto/minmax(0,1fr) auto;padding:10px 14px}
+  .top{grid-column:1/3;justify-self:center;width:min(100cqh - 74px,60cqw,130px);height:min(100cqh - 74px,60cqw,130px)}
+  .name{font-size:30px}.long .name{font-size:22px}.pt{font-size:44px}
+}
+@container (min-height:84px) and (min-width:291px){
+  .in{grid-template-columns:76px minmax(0,1fr) auto}
+  .top{width:76px;height:76px}.name{font-size:32px}.long .name{font-size:21px}.pt{font-size:50px}
+}
+
+@container (max-width:200px) and (max-height:129px){
+  .in{grid-template-columns:30px minmax(0,1fr) auto;gap:6px;padding:0 9px 0 5px}
+  .top{width:30px;height:30px}.mid .name{font-size:17px}.long .name{font-size:15px}.pt{font-size:28px}
+}
+
+/* 優勝トロフィー */
+#champ{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0}
+#cup{flex:1 1 0;min-height:90px;width:100%;overflow:visible}
+#cup .spin{transform-box:fill-box;transform-origin:center}
+.done #cup .spin{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#champ p{font-weight:900;font-size:clamp(20px,3.4vw,34px);line-height:1.25;text-shadow:0 2px 6px #000}
+#champ.done p{color:var(--gold)}
+
+#low{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap)}
+#m2 .two{grid-template-columns:1fr 1fr}
+#rank{list-style:none;padding:0;flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+#rank li{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line);min-height:44px;font-weight:900;font-size:21px}
+#rank b{font-size:17px;color:var(--soft)}
+#rank li:first-child b{color:var(--gold)}
+#rank .wait{font-weight:500;font-size:16px;color:var(--soft)}
+#rankbox{cursor:default}
+#off{color:var(--lime);margin-left:1em}#off:empty{display:none}
+footer{font-size:14px;color:var(--soft);text-align:center}
+
+/* 得点画面 */
+dialog{border:0;padding:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;color:#fff;background:#080908}
+dialog[open]{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+#bar,#foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px max(14px,1.8vw);background:#080908}
+#bar{border-bottom:2px solid var(--lime)}
+#bar h2{font-size:22px;text-align:left}
+#bar p{font-weight:800;color:var(--lime);font-size:18px}
+#sides{display:grid;grid-template-columns:1fr 1fr;overflow:auto}
+.side{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px;padding:16px max(14px,1.8vw);background:radial-gradient(#0007 1px,#0000 1.4px) 0 0/5px 5px,linear-gradient(200deg,var(--c),color-mix(in srgb,var(--c) 40%,#080908) 60%,#080908)}
+.side.l{filter:grayscale(.8) brightness(.65)}
+.face{display:grid;justify-items:center;align-content:center;gap:4px;text-align:center}
+.face .top{width:min(24vmin,190px);height:min(24vmin,190px)}
+.face h3{font-size:clamp(26px,4vw,40px);font-weight:900;line-height:1.2}
+.big{font:400 clamp(88px,20vmin,170px)/1.05 Anton,Impact,sans-serif;transform:skewX(-6deg)}
+.side.w .big,.side.w h3{color:var(--gold)}
+.pips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:min(100%,260px)}
+.pips i{height:12px;background:#0009;border:1px solid #fff9;transform:skewX(-20deg)}
+.pips i.on{background:var(--gold);border-color:var(--gold)}
+.fins{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fin{min-height:68px;padding:6px 10px;background:#0c0e0ccc;border:1px solid #fff8;display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left}
+.fin b{font-size:17px}
+.fin em{font:400 28px/1 Anton,Impact,sans-serif;color:var(--lime);font-style:normal}
+.fin:disabled em{color:inherit}
+#log{flex:1;font-size:15px;color:var(--soft);text-align:center}
+#foot button{flex:none}
+#back.win{background:var(--lime);color:#0b1200;font-size:17px}
+/* 名前の登録 */
+.name,.face h3,#rank span,#champ p{overflow-wrap:anywhere}
+.long .name{font-size:16px}
+#reg[open]{display:block;overflow:auto;background:radial-gradient(#000a 1px,#0000 1.4px) 0 0/5px 5px,linear-gradient(#0c0d0c,#1b211c)}
+#reg form{max-width:900px;margin:0 auto;padding:clamp(16px,4vmin,44px) 16px;display:grid;gap:14px}
+#reg h2{font-size:clamp(24px,4vw,34px);line-height:1.2;text-align:left;border-bottom:2px solid var(--lime);padding-bottom:10px}
+#names{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#names label{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 12px;align-items:center;padding:12px;font-weight:800;background:linear-gradient(100deg,#0b0c0b 5%,color-mix(in srgb,var(--c) 45%,#0b0c0b) 45%,var(--c));border-left:6px solid var(--c)}
+#names .top{width:56px;height:56px;grid-row:1/3}
+#names input{width:100%;height:48px;padding:0 10px;font:800 20px/1.2 "M PLUS 1p","Hiragino Sans","Yu Gothic UI",sans-serif;color:#0b0c0b;background:#fff;border:0;border-radius:0;appearance:none}
+#err{min-height:24px;font-weight:800;color:#ffb3a8}
+#regbtn{display:flex;gap:10px;justify-content:flex-end}
+#regbtn button{min-height:52px;padding:0 24px;font-size:17px}
+#save{background:var(--lime);color:#0b1200}
+@media(orientation:landscape) and (min-width:700px){
+  .face{grid-template-columns:auto auto;column-gap:28px}
+  .face .top{grid-row:1/3}.face .pips{grid-column:1/3;margin-top:8px}
+}
+@media(orientation:landscape) and (max-height:720px) and (min-width:601px){
+  #mid{grid-template-rows:minmax(104px,1fr) auto}#cup{min-height:64px}
+  #m2 .two,#m3 .two{grid-auto-rows:minmax(50px,1fr);gap:6px}
+  h1{font-size:32px}#rank li{min-height:38px}
+}
+@media(max-width:600px){
+  body{display:block}
+  header,#tree,#low{margin-bottom:12px}
+  #tree,#low{display:flex;flex-direction:column;gap:12px}
+  #tree{padding:0}#mid{order:3;display:flex;flex-direction:column-reverse}#champ{height:240px}
+  #lines{display:none}.two{grid-auto-rows:64px}
+  #names{grid-template-columns:1fr}
+  .fins{grid-template-columns:1fr}.fin{min-height:54px}.fin b{font-size:15px}
+  #foot{flex-wrap:wrap}#log{order:-1;flex-basis:100%}
+}
+@media(prefers-reduced-motion:reduce){.done #cup .spin{animation:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="gold" x2="1"><stop stop-color="#8a5a08"/><stop offset=".3" stop-color="#ffe07a"/><stop offset=".55" stop-color="#e2a516"/><stop offset="1" stop-color="#7a4c05"/></linearGradient></defs>
+  <symbol id="top" viewBox="-50 -50 100 100">
+    <circle r="48" fill="#0a0b0a"/><circle r="44" fill="#aeb6b0"/><path d="M-44 0A44 44 0 0 1 44 0Z" fill="#eef1ee"/>
+    <g fill="var(--c)" stroke="#0a0b0a" stroke-width="2.5" stroke-linejoin="round"><path id="bl" d="M-9-17-19-43Q2-52 25-37L35-19 20-21 12-13Z"/><use href="#bl" transform="rotate(120)"/><use href="#bl" transform="rotate(240)"/></g>
+    <g fill="#fff" opacity=".5"><path id="gl" d="M-14-41Q3-47 21-35L18-31Q3-41-12-36Z"/><use href="#gl" transform="rotate(120)"/><use href="#gl" transform="rotate(240)"/></g>
+    <circle r="19" fill="#0a0b0a"/><path d="M0-15 13-7.500V7.500L0 15-13 7.500V-7.500Z" fill="var(--c)"/><path d="M0-15 13-7.500 0 0-13-7.500Z" fill="#fff" opacity=".45"/><circle r="4.500" fill="#fff"/>
+  </symbol>
+</svg>
+
+<header>
+  <h1>ベイブレード トーナメント</h1>
+  <nav>
+    <button id="undo" type="button">1つ戻す</button>
+    <button id="draw" type="button">組み合わせ抽選</button>
+    <button id="swap" type="button">相手を入れかえ</button>
+    <button id="reset" type="button">はじめから</button>
+    <button id="rename" type="button">名前</button>
+  </nav>
+</header>
+
+<main id="tree">
+  <svg id="lines" aria-hidden="true"><path id="p0"/><path id="p1"/></svg>
+  <section class="match" id="m0"><h2>準決勝 第1試合</h2></section>
+  <div id="mid">
+    <div id="champ" aria-live="polite">
+      <svg id="cup" viewBox="0 0 200 236" aria-hidden="true">
+        <g fill="none" stroke="url(#gold)" stroke-width="9"><path d="M58 102C14 92 22 150 74 156"/><path d="M142 102C186 92 178 150 126 156"/></g>
+        <path d="M50 88H150C150 142 132 168 108 174V194H92V174C68 168 50 142 50 88Z" fill="url(#gold)"/>
+        <path d="M62 96H76C76 130 82 150 92 162 72 152 62 130 62 96Z" fill="#fff" opacity=".45"/>
+        <ellipse cx="100" cy="88" rx="50" ry="8" fill="#6d4403"/>
+        <path d="M78 194H122L128 206H72Z" fill="url(#gold)"/><path d="M62 206H138V232H62Z" fill="#141614" stroke="#8a5a08" stroke-width="2"/><path d="M80 213H120V225H80Z" fill="url(#gold)"/>
+        <g transform="translate(100 46)"><g class="spin"><use href="#top" x="-46" y="-46" width="92" height="92"/></g></g>
+      </svg>
+      <p id="cname"></p>
+    </div>
+    <section class="match" id="m3"><h2>決勝</h2></section>
+  </div>
+  <section class="match" id="m1"><h2>準決勝 第2試合</h2></section>
+</main>
+
+<div id="low">
+  <section class="match" id="m2"><h2>3位決定戦</h2></section>
+  <section class="match" id="rankbox"><h2>最終順位</h2><ol id="rank"></ol></section>
+</div>
+<footer>3on3バトル(ベイは1人3個)・4ポイント先取。スタジアムは床に置き、立ち膝でシュート。<span id="off" role="status"></span></footer>
+
+<dialog id="reg" aria-labelledby="rt">
+  <form id="rf" novalidate>
+    <h2 id="rt">4人の名前を登録</h2>
+    <p>名前はこの端末の中だけに保存されます。</p>
+    <div id="names"></div>
+    <p id="err" role="alert"></p>
+    <div id="regbtn"><button id="cancel" type="button">やめる</button><button id="save" type="submit">この4人ではじめる</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <div id="bar"><h2 id="dt"></h2><p id="dn" aria-live="polite"></p></div>
+  <div id="sides"></div>
+  <div id="foot"><button id="dundo" type="button">1つ戻す</button><p id="log"></p><button id="back" type="button">トーナメント表へ</button></div>
+</dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i), KEY='bey-family-tournament', GOAL=4;
+const P=['#1c6cff','#e23a94','#f07a00','#00a88c'].map((c,i)=>[(i+1)+'人目',c]), NKEY='bey-names', MAX=8;   // [名前, 色]。名前は端末に登録する
+const FIN=[['スピン',1],['オーバー',2],['バースト',2],['エクストリーム',3]];
+const TITLE=['準決勝 第1試合','準決勝 第2試合','3位決定戦','決勝'];
+const HINT=[,,['準決勝1の敗者','準決勝2の敗者'],['準決勝1の勝者','準決勝2の勝者']];
+const TOP='<svg class="top" aria-hidden="true"><use href="#top"/></svg>';
+// o: 並び順(選手番号)  h: 各試合の得点記録 [左0/右1, 決まり手]。試合 0,1=準決勝 2=3位決定戦 3=決勝
+const blank=(o=[0,1,2,3])=>({o,h:[[],[],[],[]]});
+let S=blank(), past=[], open=null, named=false;
+
+const ok=s=>s&&Array.isArray(s.o)&&[0,1,2,3].every(p=>s.o.includes(p))&&s.o.length===4&&Array.isArray(s.h)&&s.h.length===4&&s.h.every(a=>Array.isArray(a)&&a.every(e=>(e[0]===0||e[0]===1)&&FIN[e[1]]));
+const score=m=>S.h[m].reduce((a,[k,f])=>(a[k]+=FIN[f][1],a),[0,0]);
+const won=m=>score(m).findIndex(x=>x>=GOAL);              // 勝った側 0/1、未定は-1
+function players(m){
+  if(m<2)return[S.o[m*2],S.o[m*2+1]];
+  return[0,1].map(k=>{const w=won(k);return w<0?null:players(k)[m===3?w:1-w]});
+}
+const ready=m=>!players(m).includes(null);
+function change(f){
+  past.push(JSON.stringify(S));if(past.length>80)past.shift();
+  f();save();render();
+}
+function setNames(a){
+  if(!Array.isArray(a)||a.length!==4||!a.every(x=>typeof x==='string'&&x.trim()))return false;
+  a.forEach((x,i)=>P[i][0]=x);named=true;return true;
+}
+function register(){
+  P.forEach(([x],i)=>$('n'+i).value=named?x:'');
+  $('err').textContent='';$('cancel').hidden=!named;$('save').textContent=named?'保存する':'この4人ではじめる';
+  if(!$('reg').open)$('reg').showModal();
+  if(!named)$('n0').focus();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}}
+
+for(let m=0;m<4;m++)$('m'+m).insertAdjacentHTML('beforeend',`<div class="two">${[0,1].map(k=>`<div class="plate" id="r${m}${k}"><div class="in">${TOP}<span class="name"></span><span class="pt"></span></div></div>`).join('')}</div><button class="go" type="button"></button>`);
+$('names').innerHTML=P.map(([x,c],i)=>`<label style="--c:${c}">${TOP}<span>${x}</span><input id="n${i}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="${i<3?'next':'done'}"></label>`).join('');
+$('rank').innerHTML=[1,2,3,4].map(i=>`<li><b>${i}位</b><span></span></li>`).join('');
+$('sides').innerHTML=[0,1].map(k=>`<section class="side" id="s${k}"><div class="face">${TOP}<h3></h3><div class="big"></div><div class="pips"><i></i><i></i><i></i><i></i></div></div><div class="fins">${FIN.map(([n,p],f)=>`<button class="fin" type="button" data-k="${k}" data-f="${f}"><b>${n}</b><em>+${p}</em></button>`).join('')}</div></section>`).join('');
+
+function render(){
+  const now=[0,1,2,3].find(m=>won(m)<0);
+  for(let m=0;m<4;m++){
+    const ps=players(m), w=won(m), sc=score(m), can=ready(m), c=$('m'+m);
+    c.className='match'+(m===now?' now':'')+(can?'':' off');
+    ps.forEach((p,k)=>{
+      const r=$('r'+m+k);
+      r.className='plate'+(p===null?' wait':w<0?'':w===k?' w':' l')+(p===null?'':[...P[p][0]].length>4?' long':[...P[p][0]].length>3?' mid':'');
+      p===null?r.style.removeProperty('--c'):r.style.setProperty('--c',P[p][1]);
+      r.querySelector('.name').textContent=p===null?HINT[m][k]:P[p][0];
+      r.querySelector('.pt').textContent=S.h[m].length?sc[k]:'';
+    });
+    const b=c.querySelector('.go');
+    b.disabled=!can;
+    b.textContent=!can?'準決勝のあと':w>=0?'結果を見る':S.h[m].length?'つづける':'バトル開始';
+    b.setAttribute('aria-label',TITLE[m]+' '+b.textContent);
+  }
+  const place=(m,win)=>won(m)<0?null:players(m)[win?won(m):1-won(m)];
+  const c=place(3,true);
+  $('champ').className=c===null?'':'done';
+  $('champ').style.setProperty('--c',c===null?'#6b736c':P[c][1]);
+  $('cname').textContent=c===null?'優勝はだれだ':'優勝 '+P[c][0];
+  [c,place(3,false),place(2,true),place(2,false)].forEach((p,i)=>{
+    const s=$('rank').children[i].lastChild;
+    s.textContent=p===null?'未定':P[p][0];s.className=p===null?'wait':'';
+  });
+  $('undo').disabled=!past.length;
+  $('reset').disabled=S.h.every(a=>!a.length);
+  if(open!==null)battle();
+  lines();
+}
+
+function battle(){
+  const m=open;
+  if(!ready(m)){$('dlg').close();return}
+  const ps=players(m), w=won(m), sc=score(m), h=S.h[m];
+  $('dt').textContent=TITLE[m];
+  $('dn').textContent=w<0?`第${h.length+1}バトル`:P[ps[w]][0]+'の勝ち';
+  ps.forEach((p,k)=>{
+    const s=$('s'+k);
+    s.className='side'+(w<0?'':w===k?' w':' l');
+    s.style.setProperty('--c',P[p][1]);
+    s.querySelector('h3').textContent=P[p][0];
+    s.querySelector('.big').textContent=sc[k];
+    s.querySelectorAll('.pips i').forEach((x,i)=>x.className=i<sc[k]?'on':'');
+    s.querySelectorAll('.fin').forEach(b=>{b.disabled=w>=0;b.setAttribute('aria-label',`${P[p][0]} ${FIN[b.dataset.f][0]}フィニッシュ ${FIN[b.dataset.f][1]}ポイント`)});
+  });
+  $('log').textContent=h.length?h.map(([k,f])=>`${P[ps[k]][0]} ${FIN[f][0]}`).join(' → '):'勝ったほうの決まり手を押すと得点が入ります';
+  $('dundo').disabled=!h.length;
+  $('back').className=w<0?'':'win';
+}
+
+function lines(){
+  const o=$('tree').getBoundingClientRect(), f=$('m3').getBoundingClientRect();
+  [0,1].forEach(m=>{
+    const a=$('m'+m).getBoundingClientRect(), x1=(m?a.left:a.right)-o.left, x2=(m?f.right:f.left)-o.left;
+    $('p'+m).setAttribute('d',`M${x1} ${a.top+a.height/2-o.top}H${(x1+x2)/2}V${f.top+f.height/2-o.top}H${x2}`);
+    $('p'+m).setAttribute('class',won(m)<0?'':'on');
+  });
+}
+
+for(let m=0;m<4;m++)$('m'+m).onclick=()=>{if(ready(m)){open=m;battle();$('dlg').showModal()}};
+$('dlg').addEventListener('close',()=>{open=null;render()});
+$('back').onclick=()=>$('dlg').close();
+$('sides').onclick=e=>{
+  const b=e.target.closest('.fin');
+  if(b&&open!==null&&won(open)<0)change(()=>S.h[open].push([+b.dataset.k,+b.dataset.f]));
+};
+$('dundo').onclick=()=>change(()=>{
+  const decided=won(open)>=0;
+  S.h[open].pop();
+  if(open<2&&decided)S.h[2]=[],S.h[3]=[];                  // 準決勝の勝敗を取り消したら後の試合もやり直し
+});
+$('rename').onclick=register;
+$('cancel').onclick=()=>$('reg').close();
+$('reg').addEventListener('close',()=>{if(!named)register()});       // 登録するまでは閉じない
+$('names').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;         // 変換の確定では進まない
+  const i=+e.target.id[1];
+  if(i<3){e.preventDefault();$('n'+(i+1)).focus()}
+});
+$('rf').onsubmit=e=>{
+  e.preventDefault();
+  const a=P.map((_,i)=>$('n'+i).value.trim());
+  const bad=(i,t)=>{$('err').textContent=t;$('n'+i).focus()};
+  let i=a.findIndex(x=>!x);if(i>=0)return bad(i,`${i+1}人目の名前を入れてください。`);
+  i=a.findIndex(x=>[...x].length>MAX);if(i>=0)return bad(i,`${i+1}人目の名前は${MAX}文字までにしてください。`);
+  i=a.findIndex((x,j)=>a.indexOf(x)!==j);if(i>=0)return bad(i,'同じ名前があります。見分けがつく名前にしてください。');
+  setNames(a);
+  try{localStorage.setItem(NKEY,JSON.stringify(a))}catch{}
+  $('reg').close();render();
+};
+$('undo').onclick=()=>{if(past.length){S=JSON.parse(past.pop());save();render()}};
+$('reset').onclick=()=>change(()=>S=blank(S.o));
+$('swap').onclick=()=>change(()=>{const[a,b,c,d]=S.o;S=blank([a,c,d,b])});   // 3通りの組み合わせを順番に
+$('draw').onclick=()=>change(()=>{
+  const a=[0,1,2,3];
+  for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  S=blank(a);
+});
+
+function start(d){
+  let s=d?.S;
+  if(!ok(s))try{s=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(ok(s))S=s;
+  if(!named)try{setNames(JSON.parse(localStorage.getItem(NKEY)))}catch{}
+  render();
+  if(!named)return register();
+  if(Number.isInteger(d?.open)&&d.open>=0&&d.open<4&&ready(d.open)&&!$('dlg').open)$('m'+d.open).click();
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({S,open}));
+render();
+hot?.ready?hot.ready(start):start(hot?.data);
+const treeSize=new ResizeObserver(lines);treeSize.observe($('tree'));treeSize.observe($('m3'));
+
+// オフライン対応: 一度開けば、次からはネットなしで動く
+// 画面で使う文字の形も保存する(失敗しても標準の文字で動く)
+async function keepFonts(){
+  const text=document.documentElement.textContent;          // 得点画面だけで使う文字も含める
+  await Promise.allSettled([400,500,800,900].map(w=>document.fonts.load(w+' 20px '+(w===400?'Anton':'"M PLUS 1p"'),text)));
+  const c=await caches.open('bey-v1'), urls=new Set(performance.getEntriesByType('resource').map(e=>e.name).filter(u=>/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(u)));
+  await Promise.allSettled([...urls].map(async u=>await c.match(u)||c.add(u)));
+}
+async function offline(){
+  if(!('serviceWorker' in navigator)||!isSecureContext||window.claude)return;
+  try{
+    await navigator.serviceWorker.register('sw.js');
+    await navigator.serviceWorker.ready;                    // 本体の保存が終わってから先へ進む
+    const app=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+    await Promise.race([keepFonts().catch(()=>{}),new Promise(r=>setTimeout(r,10000))]);
+    $('off').textContent=app?'オフライン準備OK':'共有ボタンから「ホーム画面に追加」すると、オフラインで使えます。';
+  }catch{}
+}
+addEventListener('load',offline);
+}
+</script>
+</body>
+</html>
